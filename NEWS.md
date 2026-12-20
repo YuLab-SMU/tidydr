@@ -1,3 +1,8 @@
+# tidydr 0.0.7.001
+
++ `dr()` now records the method name in `$method` and the meaning of `$eigenvalue` in `$eigenvalue_type` (`"sdev"` for standard deviations, `"variance"` for variance-scale eigenvalues) (2026-12-20, Sun)
++ `dr()` and `available_methods()` now support `stats::princomp()` (2026-12-20, Sun)
+
 # tidydr 0.0.7
 
 + `nk()` can now use any clustering method through `fun` (2026-10-08, Thu)

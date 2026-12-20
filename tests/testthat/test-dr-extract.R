@@ -4,6 +4,16 @@ test_that("dr_extract.prcomp extracts coordinates and eigenvalues", {
     expect_equal(dim(res$drdata), c(150, 4))
     expect_false(is.null(res$eigenvalue))
     expect_equal(length(res$eigenvalue), 4)
+    expect_equal(res$eigenvalue_type, "sdev")
+    expect_null(res$stress)
+})
+
+test_that("dr_extract.princomp extracts scores and sdev", {
+    p <- stats::princomp(iris[,1:4])
+    res <- dr_extract(p)
+    expect_equal(dim(res$drdata), c(150, 4))
+    expect_equal(res$eigenvalue, p$sdev)
+    expect_equal(res$eigenvalue_type, "sdev")
     expect_null(res$stress)
 })
 
@@ -13,6 +23,7 @@ test_that("dr_extract.default extracts 'points' field", {
     res <- dr_extract(fake)
     expect_equal(dim(res$drdata), c(5, 2))
     expect_equal(as.numeric(res$eigenvalue), c(3, 1))
+    expect_equal(res$eigenvalue_type, "variance")
 })
 
 test_that("dr_extract.default warns when no 'points' field", {
@@ -35,6 +46,7 @@ test_that("dr_extract.matrix accepts a numeric matrix with >= 2 columns", {
     res <- dr_extract(m)
     expect_equal(dim(res$drdata), c(5, 2))
     expect_null(res$eigenvalue)
+    expect_null(res$eigenvalue_type)
     expect_null(res$stress)
 })
 
@@ -110,6 +122,18 @@ test_that("dr() works for stats::prcomp()", {
     expect_s3_class(x, "DrResult")
     expect_equal(dim(x$drdata), c(150, 4))
     expect_equal(length(x$eigenvalue), 4)
+    expect_equal(x$eigenvalue_type, "sdev")
+    expect_equal(x$method, "prcomp")
+    expect_null(x$stress)
+})
+
+test_that("dr() works for stats::princomp()", {
+    x <- dr(iris[,1:4], stats::princomp)
+    expect_s3_class(x, "DrResult")
+    expect_equal(dim(x$drdata), c(150, 4))
+    expect_equal(length(x$eigenvalue), 4)
+    expect_equal(x$eigenvalue_type, "sdev")
+    expect_equal(x$method, "princomp")
     expect_null(x$stress)
 })
 
@@ -131,6 +155,7 @@ test_that("dr() works for uwot::umap(), uwot::tumap() and uwot::lvish()", {
         expect_s3_class(x, "DrResult")
         expect_equal(dim(x$drdata), c(150, 2))
         expect_null(x$eigenvalue)
+        expect_null(x$eigenvalue_type)
         expect_null(x$stress)
     }
 })
@@ -153,6 +178,7 @@ test_that("dr() works for stats::cmdscale()", {
     y <- dr(dd, stats::cmdscale, eig = TRUE)
     expect_equal(dim(y$drdata), c(150, 2))
     expect_equal(length(y$eigenvalue), 150)
+    expect_equal(y$eigenvalue_type, "variance")
 })
 
 test_that("dr() works for MASS::sammon()", {
@@ -172,6 +198,8 @@ test_that("dr() works for ape::pcoa()", {
     x <- dr(as.dist(dist(iris[,1:4])), ape::pcoa)
     expect_equal(dim(x$drdata), c(150, 4))
     expect_equal(length(x$eigenvalue), 4)
+    expect_equal(x$eigenvalue_type, "variance")
+    expect_equal(x$method, "pcoa")
 })
 
 test_that("dr() works for vegan::metaMDS()", {

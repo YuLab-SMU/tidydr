@@ -18,10 +18,15 @@
 ##' data.frame. The columns are renamed `Dim1`, `Dim2`, ... by [dr()], and a
 ##' `drdata` that is neither a data.frame nor a numeric matrix is rejected.
 ##'
-##' `eigenvalue`, `stress` and `sample_info` are optional. `sample_info` is a list
-##' of method-specific, per-sample vectors (e.g. local density or cluster labels),
-##' which [fortify()] merges into its result as extra columns; see [dr()] for the
-##' details.
+##' `eigenvalue`, `eigenvalue_type`, `stress` and `sample_info` are optional.
+##' `eigenvalue_type` is a single character string recording the meaning of
+##' `eigenvalue`: `"sdev"` for standard deviations (as in `prcomp()` and
+##' `princomp()`, where variance explained is
+##' `eigenvalue^2 / sum(eigenvalue^2)`) and `"variance"` for variance-scale
+##' eigenvalues (as returned by `pcoa()` and the `eig` field of other methods).
+##' `sample_info` is a list of method-specific, per-sample vectors (e.g. local
+##' density or cluster labels), which [fortify()] merges into its result as extra
+##' columns; see [dr()] for the details.
 ##' @export
 ##' @author Guangchuang Yu
 dr_extract <- function(result) UseMethod("dr_extract")
@@ -34,7 +39,8 @@ dr_extract.Rtsne <- function(result) {
     drdata <- as.data.frame(result$Y)
     eigenvalue <- NULL
     stress <- NULL
-    list(drdata = drdata, eigenvalue = eigenvalue, stress = stress)
+    list(drdata = drdata, eigenvalue = eigenvalue,
+         eigenvalue_type = NULL, stress = stress)
 }
 
 ##' @method dr_extract prcomp
@@ -44,9 +50,20 @@ dr_extract.prcomp <- function(result) {
     drdata <- as.data.frame(result$x)
     eigenvalue <- result$sdev
     stress <- NULL
-    list(drdata = drdata, eigenvalue = eigenvalue, stress = stress)
+    list(drdata = drdata, eigenvalue = eigenvalue,
+         eigenvalue_type = "sdev", stress = stress)
 }
 
+##' @method dr_extract princomp
+#' @export
+dr_extract.princomp <- function(result) {
+    ## stats::princomp
+    drdata <- as.data.frame(result$scores)
+    eigenvalue <- result$sdev
+    stress <- NULL
+    list(drdata = drdata, eigenvalue = eigenvalue,
+         eigenvalue_type = "sdev", stress = stress)
+}
 
 ##' @method dr_extract ape
 #' @export
@@ -55,7 +72,8 @@ dr_extract.ape <- function(result) {
     drdata <- as.data.frame(result$vectors)
     stress <- NULL
     eigenvalue <- as.numeric(result$values$Eigenvalues)
-    list(drdata = drdata, eigenvalue = eigenvalue, stress = stress)
+    list(drdata = drdata, eigenvalue = eigenvalue,
+         eigenvalue_type = "variance", stress = stress)
 }
 
 ##' @method dr_extract smacof
@@ -66,7 +84,8 @@ dr_extract.smacof <- function(result) {
     eigenvalue <- NULL
     stress <- result$stress
     stress <- format(stress, digits=4)
-    list(drdata = drdata, eigenvalue = eigenvalue, stress = stress)
+    list(drdata = drdata, eigenvalue = eigenvalue,
+         eigenvalue_type = NULL, stress = stress)
 }
 
 ##' @method dr_extract ecodist
@@ -76,7 +95,8 @@ dr_extract.ecodist <- function(result) {
     drdata <- as.data.frame(result$vectors)
     stress <- NULL
     eigenvalue <- as.numeric(result$values)
-    list(drdata = drdata, eigenvalue = eigenvalue, stress = stress)
+    list(drdata = drdata, eigenvalue = eigenvalue,
+         eigenvalue_type = "variance", stress = stress)
 }
 
 
@@ -87,7 +107,8 @@ dr_extract.ade4 <- function(result) {
     drdata <- as.data.frame(result$tab)
     stress <- NULL
     eigenvalue <- as.numeric(result$eig)
-    list(drdata = drdata, eigenvalue = eigenvalue, stress = stress)
+    list(drdata = drdata, eigenvalue = eigenvalue,
+         eigenvalue_type = "variance", stress = stress)
 }
 
 ##' @method dr_extract uwot
@@ -99,7 +120,8 @@ dr_extract.uwot <- function(result) {
     ## uwot::lvish
     drdata <- as.data.frame(result)
     eigenvalue <- stress <- NULL
-    list(drdata = drdata, eigenvalue = eigenvalue, stress = stress)
+    list(drdata = drdata, eigenvalue = eigenvalue,
+         eigenvalue_type = NULL, stress = stress)
 }
 
 ##' @method dr_extract default
@@ -119,7 +141,10 @@ dr_extract.default <- function(result) {
     if (is.null(drdata)) {
         warning("Unable to extract DR coordinates from the result (no 'points' field found); this method may not be directly supported by dr_extract(). See available_methods() or implement a custom dr_extract method for this class.")
     }
-    list(drdata = drdata, eigenvalue = eigenvalue, stress = stress)
+    ## an `eig` field from a method result is variance-scale
+    eigenvalue_type <- if (is.null(eigenvalue)) NULL else "variance"
+    list(drdata = drdata, eigenvalue = eigenvalue,
+         eigenvalue_type = eigenvalue_type, stress = stress)
 }
 
 ##' @method dr_extract matrix
@@ -140,7 +165,8 @@ dr_extract.matrix <- function(result) {
     }
     drdata <- as.data.frame(result)
     eigenvalue <- stress <- NULL
-    list(drdata = drdata, eigenvalue = eigenvalue, stress = stress)
+    list(drdata = drdata, eigenvalue = eigenvalue,
+         eigenvalue_type = NULL, stress = stress)
 }
 
 ## vegan::metaMDS
@@ -164,4 +190,3 @@ dr_extract.wcmdscale <- dr_extract.default
 ##' @method dr_extract labdsv
 #' @export
 dr_extract.labdsv <- dr_extract.wcmdscale
-

@@ -9,6 +9,7 @@
 available_methods <- function(method = "all") {
     method <- match.arg(method,  c("all", "data", "distance"))
     data_methods <- c("stats::prcomp()",
+                      "stats::princomp()",
                       "Rtsne::Rtsne()",
                       "uwot::umap()",
                       "uwot::tumap()",
@@ -54,6 +55,5 @@ available_methods <- function(method = "all") {
         invisible(distance_methods)
     }
 }
-
 
 

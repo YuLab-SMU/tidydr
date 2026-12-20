@@ -1,6 +1,6 @@
 Package: tidydr
 Title: Unify Dimensionality Reduction Results
-Version: 0.0.7
+Version: 0.0.7.001
 Authors@R: c(
     person("Guangchuang", "Yu", , "guangchuangyu@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-6485-8781")),
@@ -45,4 +45,4 @@ BugReports: https://github.com/YuLab-SMU/tidydr/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1

@@ -7,6 +7,45 @@ test_that("dr() returns a DrResult with correct structure", {
     expect_null(x$stress)
 })
 
+test_that("dr() records the method name", {
+    x <- dr(iris[,1:4], prcomp)
+    expect_identical(x$method, "prcomp")
+
+    y <- dr(iris[,1:4], stats::prcomp)
+    expect_identical(y$method, "prcomp")
+
+    ## dr_compare() invokes dr() through do.call(); the method name must still
+    ## be recovered from the function rather than from the call expression.
+    z <- do.call(dr, list(data = iris[,1:4], fun = stats::prcomp))
+    expect_identical(z$method, "prcomp")
+
+    skip_if_not_installed("ape")
+    p <- dr(as.dist(dist(iris[,1:4])), ape::pcoa)
+    expect_identical(p$method, "pcoa")
+})
+
+test_that("dr() does not swallow a 'method' argument meant for 'fun'", {
+    f <- function(data, method = NULL) stats::prcomp(data)
+    x <- dr(iris[,1:4], f, method = "ignored")
+    expect_s3_class(x, "DrResult")
+    expect_identical(x$method, "f")
+})
+
+test_that("dr() records the semantics of eigenvalues", {
+    expect_identical(dr(iris[,1:4], prcomp)$eigenvalue_type, "sdev")
+    expect_identical(dr(iris[,1:4], princomp)$eigenvalue_type, "sdev")
+
+    skip_if_not_installed("ape")
+    x <- dr(as.dist(dist(iris[,1:4])), ape::pcoa)
+    expect_identical(x$eigenvalue_type, "variance")
+
+    ## methods that report no eigenvalues have no eigenvalue semantics
+    expect_null(dr(as.dist(dist(iris[,1:4])), stats::cmdscale)$eigenvalue_type)
+    ## cmdscale(eig = TRUE) returns eigenvalues through dr_extract.default()
+    expect_identical(dr(as.dist(dist(iris[,1:4])), stats::cmdscale, eig = TRUE)$eigenvalue_type,
+                     "variance")
+})
+
 test_that("print.DrResult works with eigenvalue path", {
     x <- dr(iris[,1:4], prcomp)
     expect_output(print(x), "Eigen value")

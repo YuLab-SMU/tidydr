@@ -45,8 +45,8 @@ test_that("available_methods() advertises exactly the methods covered by tests",
     ## exists to close.
     expect_false(anyDuplicated(raw) > 0L)
     expect_setequal(tested, a)
-    expect_length(a, 14)
-    expect_length(tested, 14)
+    expect_length(a, 15)
+    expect_length(tested, 15)
 
     ## The title-derived set above would still match a *hollowed-out* block (title
     ## kept, assertions stripped), so also require every per-method block to carry

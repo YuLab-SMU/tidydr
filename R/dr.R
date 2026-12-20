@@ -6,8 +6,22 @@
 ##' @param data input data
 ##' @param fun function to perform dimensional reduction
 ##' @param ... additional parameters passed to 'fun'
-##' @return a DrResult object, which contains 'data' (original data), 'drdata' (coordination after dimensionality reduction), eigenvalue (standard deviation explained by each dimension), stress (evaluate the effect of dimensionality reduction) and 'sample_info' (method-specific additional information, see Details)
+##' @return a DrResult object, which contains 'data' (original data), 'drdata'
+##' (coordination after dimensionality reduction), 'eigenvalue' (the eigenvalues
+##' returned by the method), 'eigenvalue_type' (their meaning: `"sdev"` for
+##' standard deviations, `"variance"` for variance-scale eigenvalues, or `NULL`
+##' when there are no eigenvalues or their meaning is unknown), 'stress'
+##' (evaluate the effect of dimensionality reduction), 'sample_info'
+##' (method-specific additional information, see Details) and 'method' (name of
+##' the dimensionality reduction function).
 ##' @details
+##' `method` records the name of the dimensionality reduction function, e.g.
+##' `"prcomp"`. `eigenvalue_type` records the scale of `eigenvalue` so that
+##' callers do not have to guess it: `"sdev"` means standard deviations (as in
+##' `prcomp()` and `princomp()`, where variance explained is
+##' `eigenvalue^2 / sum(eigenvalue^2)`) and `"variance"` means variance-scale
+##' eigenvalues (as returned by `pcoa()` and the `eig` field of other methods).
+##'
 ##' `sample_info` is an optional list that a `dr_extract()` method may return
 ##' alongside the coordinates. It is meant to carry method-specific, per-sample
 ##' information (e.g. local density, k-nearest-neighbour indices or cluster
@@ -30,7 +44,43 @@ dr <- function(data, fun, ...) {
     validate_dr_data(data)
     where <- env_name(environment(fun = fun))
     where <- sub(".*:", "", where)
-    as.dr(fun, data, where=where, ...)
+    method <- dr_method_name(substitute(fun), fun)
+    res <- as.dr(fun, data, where=where, ...)
+    res$method <- method
+    res
+}
+
+## Best-effort name of the dimensionality reduction function. `expr` is the
+## unevaluated `fun` argument of dr(): a call such as `prcomp` or
+## `stats::prcomp` gives a usable name directly. When dr() is invoked through
+## do.call() (e.g. from dr_compare()), the expression is the function object
+## itself, so fall back to locating the function by identity in its environment.
+dr_method_name <- function(expr, fun) {
+    nm <- NULL
+    if (is.symbol(expr)) {
+        nm <- as.character(expr)
+    } else if (is.call(expr)) {
+        txt <- paste(deparse(expr), collapse = "")
+        if (grepl("^[A-Za-z0-9._]+:::?[A-Za-z0-9._]+$", txt)) {
+            nm <- sub("^[A-Za-z0-9._]+:::?", "", txt)
+        }
+    }
+    if (is.null(nm) || !nzchar(nm)) {
+        nm <- dr_fun_name(fun)
+    }
+    nm
+}
+
+dr_fun_name <- function(fun) {
+    if (!is.function(fun)) return(NA_character_)
+    env <- environment(fun)
+    if (is.null(env)) return(NA_character_)
+    for (nm in ls(env, all.names = TRUE)) {
+        obj <- tryCatch(get(nm, envir = env, inherits = FALSE),
+                        error = function(e) NULL)
+        if (is.function(obj) && identical(obj, fun)) return(nm)
+    }
+    NA_character_
 }
 
 ## Internal input contract check for `dr()`.
@@ -143,6 +193,14 @@ as.dr <- function(fun, data, where, ...) {
     ## "length of 'dimnames' [2] not equal to array extent".
     colnames(drdata) <- paste0("Dim", seq_len(ncol(drdata)))
     eigenvalue <- dr_result$eigenvalue
+    eigenvalue_type <- dr_result$eigenvalue_type
+    if (!is.null(eigenvalue_type) &&
+        (!is.character(eigenvalue_type) || length(eigenvalue_type) != 1L ||
+         is.na(eigenvalue_type) || !nzchar(eigenvalue_type))) {
+        stop("dr_extract() must return 'eigenvalue_type' as a single ",
+             "non-empty character string or NULL. See `?dr` for the known ",
+             "values.", call. = FALSE)
+    }
     stress <- dr_result$stress
     # minimal information for dimensional reduction
     # need to incorporate more useful info.
@@ -150,8 +208,10 @@ as.dr <- function(fun, data, where, ...) {
         list(data = data,
             drdata = drdata,
             eigenvalue = eigenvalue,
+            eigenvalue_type = eigenvalue_type,
             stress = stress,
             sample_info = dr_result$sample_info,
+            method = NA_character_,
             .call = match.call(expand.dots=TRUE)
         ),
         class = "DrResult"

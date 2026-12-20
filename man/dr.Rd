@@ -14,7 +14,14 @@ dr(data, fun, ...)
 \item{...}{additional parameters passed to 'fun'}
 }
 \value{
-a DrResult object, which contains 'data' (original data), 'drdata' (coordination after dimensionality reduction), eigenvalue (standard deviation explained by each dimension), stress (evaluate the effect of dimensionality reduction) and 'sample_info' (method-specific additional information, see Details)
+a DrResult object, which contains 'data' (original data), 'drdata'
+(coordination after dimensionality reduction), 'eigenvalue' (the eigenvalues
+returned by the method), 'eigenvalue_type' (their meaning: \code{"sdev"} for
+standard deviations, \code{"variance"} for variance-scale eigenvalues, or \code{NULL}
+when there are no eigenvalues or their meaning is unknown), 'stress'
+(evaluate the effect of dimensionality reduction), 'sample_info'
+(method-specific additional information, see Details) and 'method' (name of
+the dimensionality reduction function).
 }
 \description{
 dimensional reduction
@@ -22,6 +29,13 @@ dimensional reduction
 \details{
 This function call the user-provided function ('fun') to
 perform dimensional reduction on the input data ('data')
+
+\code{method} records the name of the dimensionality reduction function, e.g.
+\code{"prcomp"}. \code{eigenvalue_type} records the scale of \code{eigenvalue} so that
+callers do not have to guess it: \code{"sdev"} means standard deviations (as in
+\code{prcomp()} and \code{princomp()}, where variance explained is
+\code{eigenvalue^2 / sum(eigenvalue^2)}) and \code{"variance"} means variance-scale
+eigenvalues (as returned by \code{pcoa()} and the \code{eig} field of other methods).
 
 \code{sample_info} is an optional list that a \code{dr_extract()} method may return
 alongside the coordinates. It is meant to carry method-specific, per-sample

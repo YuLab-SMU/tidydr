@@ -29,10 +29,15 @@ data.frame, so that \code{\link[ggplot2:fortify]{fortify()}} -- a 'ggplot2' gene
 data.frame. The columns are renamed \code{Dim1}, \code{Dim2}, ... by \code{\link[=dr]{dr()}}, and a
 \code{drdata} that is neither a data.frame nor a numeric matrix is rejected.
 
-\code{eigenvalue}, \code{stress} and \code{sample_info} are optional. \code{sample_info} is a list
-of method-specific, per-sample vectors (e.g. local density or cluster labels),
-which \code{\link[ggplot2:fortify]{fortify()}} merges into its result as extra columns; see \code{\link[=dr]{dr()}} for the
-details.
+\code{eigenvalue}, \code{eigenvalue_type}, \code{stress} and \code{sample_info} are optional.
+\code{eigenvalue_type} is a single character string recording the meaning of
+\code{eigenvalue}: \code{"sdev"} for standard deviations (as in \code{prcomp()} and
+\code{princomp()}, where variance explained is
+\code{eigenvalue^2 / sum(eigenvalue^2)}) and \code{"variance"} for variance-scale
+eigenvalues (as returned by \code{pcoa()} and the \code{eig} field of other methods).
+\code{sample_info} is a list of method-specific, per-sample vectors (e.g. local
+density or cluster labels), which \code{\link[ggplot2:fortify]{fortify()}} merges into its result as extra
+columns; see \code{\link[=dr]{dr()}} for the details.
 }
 \author{
 Guangchuang Yu
